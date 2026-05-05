@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arduino Komut Merkezi</title>
+    <style>
+        body { font-family: sans-serif; background: #121212; color: white; text-align: center; padding: 20px; }
+        .container { max-width: 400px; margin: auto; background: #1e1e1e; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        input { padding: 10px; width: 80%; border-radius: 5px; border: none; margin-bottom: 10px; }
+        .grid { display: grid; grid-template-columns: 1-fr 1fr 1fr; gap: 10px; margin-top: 20px; }
+        button { padding: 15px; cursor: pointer; border: none; border-radius: 8px; font-weight: bold; transition: 0.3s; }
+        .btn-move { background: #27ae60; color: white; }
+        .btn-stop { background: #c0392b; color: white; width: 100%; margin-top: 10px; }
+        button:hover { opacity: 0.8; transform: scale(0.98); }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Robot Kontrol</h2>
+        <input type="number" id="mesafe" placeholder="Mesafe (metre)" value="1">
+        
+        <div class="grid" style="display: flex; flex-direction: column; align-items: center;">
+            <button class="btn-move" onclick="gonder('ileri')">⬆ İLERİ</button>
+            <div style="margin: 10px 0;">
+                <button class="btn-move" onclick="gonder('sol')">⬅ SOL</button>
+                <button class="btn-move" onclick="gonder('sag')">SAĞ ➡</button>
+            </div>
+            <button class="btn-move" onclick="gonder('geri')">⬇ GERİ</button>
+        </div>
+        
+        <button class="btn-stop" onclick="gonder('dur')">DURDUR</button>
+    </div>
+
+    <script>
+        function gonder(yon) {
+            let mesafe = document.getElementById('mesafe').value;
+            console.log("Komut: " + yon + " | Mesafe: " + mesafe);
+            
+            // Arduino'nun IP adresini buraya yazmalısın
+            // Örnek: http://192.168.1.50/komut?yon=ileri&deger=20
+            fetch(`/komut?yon=${yon}&deger=${mesafe}`)
+                .then(response => console.log("Gönderildi"))
+                .catch(err => console.error("Hata: ", err));
+        }
+    </script>
+</body>
+</html>
