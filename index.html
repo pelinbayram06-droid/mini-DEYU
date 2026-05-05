@@ -3,47 +3,91 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arduino Komut Merkezi</title>
+    <title>Robot Asistanı</title>
     <style>
-        body { font-family: sans-serif; background: #121212; color: white; text-align: center; padding: 20px; }
-        .container { max-width: 400px; margin: auto; background: #1e1e1e; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
-        input { padding: 10px; width: 80%; border-radius: 5px; border: none; margin-bottom: 10px; }
-        .grid { display: grid; grid-template-columns: 1-fr 1fr 1fr; gap: 10px; margin-top: 20px; }
-        button { padding: 15px; cursor: pointer; border: none; border-radius: 8px; font-weight: bold; transition: 0.3s; }
-        .btn-move { background: #27ae60; color: white; }
-        .btn-stop { background: #c0392b; color: white; width: 100%; margin-top: 10px; }
-        button:hover { opacity: 0.8; transform: scale(0.98); }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #121212; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .chat-container { width: 350px; height: 500px; background: #1e1e1e; border-radius: 15px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+        .chat-header { background: #2e2e2e; padding: 15px; text-align: center; font-weight: bold; border-bottom: 1px solid #333; }
+        #chat-box { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .msg { padding: 10px; border-radius: 10px; max-width: 80%; font-size: 14px; }
+        .user-msg { background: #007bff; align-self: flex-end; }
+        .bot-msg { background: #333; align-self: flex-start; }
+        .input-area { display: flex; padding: 10px; background: #252525; }
+        input { flex: 1; padding: 10px; border: none; border-radius: 5px; background: #333; color: white; outline: none; }
+        button { margin-left: 10px; padding: 10px 15px; border: none; border-radius: 5px; background: #28a745; color: white; cursor: pointer; }
     </style>
 </head>
 <body>
 
-    <div class="container">
-        <h2>Robot Kontrol</h2>
-        <input type="number" id="mesafe" placeholder="Mesafe (metre)" value="1">
-        
-        <div class="grid" style="display: flex; flex-direction: column; align-items: center;">
-            <button class="btn-move" onclick="gonder('ileri')">⬆ İLERİ</button>
-            <div style="margin: 10px 0;">
-                <button class="btn-move" onclick="gonder('sol')">⬅ SOL</button>
-                <button class="btn-move" onclick="gonder('sag')">SAĞ ➡</button>
-            </div>
-            <button class="btn-move" onclick="gonder('geri')">⬇ GERİ</button>
-        </div>
-        
-        <button class="btn-stop" onclick="gonder('dur')">DURDUR</button>
+<div class="chat-container">
+    <div class="chat-header">Robot Kontrol Merkezi</div>
+    <div id="chat-box">
+        <div class="msg bot-msg">Merhaba! Ben robot asistanın. Bana "10 metre ileri git" gibi komutlar verebilirsin.</div>
     </div>
+    <div class="input-area">
+        <input type="text" id="userInput" placeholder="Komut yazın...">
+        <button onclick="sendMessage()">Gönder</button>
+    </div>
+</div>
 
-    <script>
-        function gonder(yon) {
-            let mesafe = document.getElementById('mesafe').value;
-            console.log("Komut: " + yon + " | Mesafe: " + mesafe);
-            
-            // Arduino'nun IP adresini buraya yazmalısın
-            // Örnek: http://192.168.1.50/komut?yon=ileri&deger=20
-            fetch(`/komut?yon=${yon}&deger=${mesafe}`)
-                .then(response => console.log("Gönderildi"))
-                .catch(err => console.error("Hata: ", err));
+<script>
+    let bluetoothCharacteristic;
+
+    // Bluetooth Bağlantısı (Daha önceki sisteminle aynı mantık)
+    async function connectBT() {
+        try {
+            const device = await navigator.bluetooth.requestDevice({
+                filters: [{ services: ['0000ffe0-0000-1000-8000-00805f9b34fb'] }]
+            });
+            const server = await device.gatt.connect();
+            const service = await server.getPrimaryService('0000ffe0-0000-1000-8000-00805f9b34fb');
+            bluetoothCharacteristic = await service.getCharacteristic('0000ffe1-0000-1000-8000-00805f9b34fb');
+            addMessage("bot", "Sisteme bağlandım! Komut bekliyorum.");
+        } catch (e) { addMessage("bot", "Bağlantı hatası!"); }
+    }
+
+    function addMessage(type, text) {
+        const box = document.getElementById('chat-box');
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `msg ${type}-msg`;
+        msgDiv.innerText = text;
+        box.appendChild(msgDiv);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function sendMessage() {
+        const input = document.getElementById('userInput');
+        const text = input.value.toLowerCase();
+        if(!text) return;
+
+        addMessage("user", text);
+        input.value = "";
+
+        // Komut Analizi (Basit NLP)
+        let command = "";
+        let value = text.match(/\d+/); // Mesajdaki sayıyı bulur (Örn: 10)
+        
+        if (text.includes("ileri")) command = "F";
+        else if (text.includes("geri")) command = "B";
+        else if (text.includes("sol")) command = "L";
+        else if (text.includes("sağ")) command = "R";
+        else if (text.includes("dur")) command = "S";
+
+        if (command !== "") {
+            let finalMsg = value ? `${command}${value}` : command; 
+            sendToArduino(finalMsg);
+            addMessage("bot", `Anlaşıldı, ${value || ''} birim ${command} yönüne gidiyorum.`);
+        } else {
+            addMessage("bot", "Üzgünüm, bu komutu anlayamadım.");
         }
-    </script>
+    }
+
+    function sendToArduino(msg) {
+        if (bluetoothCharacteristic) {
+            let encoder = new TextEncoder();
+            bluetoothCharacteristic.writeValue(encoder.encode(msg));
+        }
+    }
+</script>
 </body>
 </html>
