@@ -3,91 +3,148 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Robot Asistanı</title>
+    <title>Gelişmiş Robot Kontrol & Yapay Zeka</title>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #121212; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .chat-container { width: 350px; height: 500px; background: #1e1e1e; border-radius: 15px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
-        .chat-header { background: #2e2e2e; padding: 15px; text-align: center; font-weight: bold; border-bottom: 1px solid #333; }
-        #chat-box { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-        .msg { padding: 10px; border-radius: 10px; max-width: 80%; font-size: 14px; }
-        .user-msg { background: #007bff; align-self: flex-end; }
-        .bot-msg { background: #333; align-self: flex-start; }
-        .input-area { display: flex; padding: 10px; background: #252525; }
-        input { flex: 1; padding: 10px; border: none; border-radius: 5px; background: #333; color: white; outline: none; }
-        button { margin-left: 10px; padding: 10px 15px; border: none; border-radius: 5px; background: #28a745; color: white; cursor: pointer; }
+        :root { --bg: #121212; --accent: #00ff88; --card: #1e1e1e; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: white; transition: 0.5s; margin: 0; display: flex; }
+        
+        /* Yan Menü (Sidebar) */
+        .sidebar { width: 250px; background: #000; height: 100vh; padding: 20px; display: flex; flex-direction: column; border-right: 2px solid var(--accent); }
+        .sidebar h2 { color: var(--accent); font-size: 1.2rem; }
+        .sidebar button { background: none; border: 1px solid var(--accent); color: white; padding: 10px; margin: 5px 0; cursor: pointer; border-radius: 5px; }
+        .sidebar button:hover { background: var(--accent); color: black; }
+
+        /* Ana İçerik */
+        .main-content { flex: 1; padding: 40px; display: flex; flex-direction: column; align-items: center; }
+        .card { background: var(--card); padding: 25px; border-radius: 15px; width: 100%; max-width: 600px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+
+        /* Komut Sistemi */
+        .cmd-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        input, select { padding: 12px; border-radius: 8px; border: none; font-size: 1rem; }
+        .input-val { width: 80px; }
+        .btn-send { background: var(--accent); font-weight: bold; cursor: pointer; padding: 12px 25px; border-radius: 8px; border: none; }
+
+        /* Sohbet Alanı */
+        #chat-box { height: 150px; overflow-y: auto; background: #000; padding: 15px; border-radius: 10px; margin-top: 20px; border: 1px solid #333; font-family: monospace; }
+        .ai-msg { color: var(--accent); margin-bottom: 5px; }
+        .user-msg { color: #5dade2; margin-bottom: 5px; }
+
+        /* Sinir Modları */
+        .angry { background: #660000 !important; --accent: #ff0000 !important; }
+        .zen { background: #002b36 !important; --accent: #2aa198 !important; }
+        .psycho { background: #2b0040 !important; --accent: #d33682 !important; }
     </style>
 </head>
-<body>
+<body id="body">
 
-<div class="chat-container">
-    <div class="chat-header">Robot Kontrol Merkezi</div>
-    <div id="chat-box">
-        <div class="msg bot-msg">Merhaba! Ben robot asistanın. Bana "10 metre ileri git" gibi komutlar verebilirsin.</div>
+    <div class="sidebar">
+        <h2>AYARLAR</h2>
+        <p>Kişilik Seçimi:</p>
+        <button onclick="setMood('normal')">Normal Mod</button>
+        <button onclick="setMood('zen')">Sakin (Zen) Mod</button>
+        <button onclick="setMood('angry')">SİNİRLİ MOD</button>
+        <button onclick="setMood('psycho')">PSİKO MOD</button>
+        <hr style="width:100%; border: 0.5px solid #333;">
+        <button onclick="clearMemory()">Hafızayı Sil</button>
     </div>
-    <div class="input-area">
-        <input type="text" id="userInput" placeholder="Komut yazın...">
-        <button onclick="sendMessage()">Gönder</button>
+
+    <div class="main-content">
+        <div class="card">
+            <h2 id="title">Robot Kontrol Ünitesi</h2>
+            
+            <div class="cmd-group">
+                <input type="number" id="deger" value="20" class="input-val">
+                <select id="birim">
+                    <option value="metre">Metre</option>
+                    <option value="cm">CM</option>
+                    <option value="derece">Derece</option>
+                </select>
+                <select id="yon">
+                    <option value="ileri">İleri (Kuzey)</option>
+                    <option value="geri">Geri (Güney)</option>
+                    <option value="sag">Sağ (Doğu)</option>
+                    <option value="sol">Sol (Batı)</option>
+                </select>
+                <button class="btn-send" onclick="komutGonder()">GÖNDER</button>
+            </div>
+
+            <div id="chat-box"></div>
+            <input type="text" id="user-input" placeholder="Robotla konuş..." style="width: calc(100% - 24px); margin-top:10px;" onkeypress="checkEnter(event)">
+        </div>
     </div>
-</div>
 
-<script>
-    let bluetoothCharacteristic;
+    <script>
+        let mood = 'normal';
+        let chatHistory = JSON.parse(localStorage.getItem('robotHafiza')) || [];
 
-    // Bluetooth Bağlantısı (Daha önceki sisteminle aynı mantık)
-    async function connectBT() {
-        try {
-            const device = await navigator.bluetooth.requestDevice({
-                filters: [{ services: ['0000ffe0-0000-1000-8000-00805f9b34fb'] }]
+        // Başlangıçta eski sohbeti yükle
+        window.onload = () => {
+            const box = document.getElementById('chat-box');
+            chatHistory.forEach(msg => {
+                box.innerHTML += `<div class="${msg.type}">${msg.text}</div>`;
             });
-            const server = await device.gatt.connect();
-            const service = await server.getPrimaryService('0000ffe0-0000-1000-8000-00805f9b34fb');
-            bluetoothCharacteristic = await service.getCharacteristic('0000ffe1-0000-1000-8000-00805f9b34fb');
-            addMessage("bot", "Sisteme bağlandım! Komut bekliyorum.");
-        } catch (e) { addMessage("bot", "Bağlantı hatası!"); }
-    }
+            box.scrollTop = box.scrollHeight;
+        };
 
-    function addMessage(type, text) {
-        const box = document.getElementById('chat-box');
-        const msgDiv = document.createElement('div');
-        msgDiv.className = `msg ${type}-msg`;
-        msgDiv.innerText = text;
-        box.appendChild(msgDiv);
-        box.scrollTop = box.scrollHeight;
-    }
-
-    function sendMessage() {
-        const input = document.getElementById('userInput');
-        const text = input.value.toLowerCase();
-        if(!text) return;
-
-        addMessage("user", text);
-        input.value = "";
-
-        // Komut Analizi (Basit NLP)
-        let command = "";
-        let value = text.match(/\d+/); // Mesajdaki sayıyı bulur (Örn: 10)
-        
-        if (text.includes("ileri")) command = "F";
-        else if (text.includes("geri")) command = "B";
-        else if (text.includes("sol")) command = "L";
-        else if (text.includes("sağ")) command = "R";
-        else if (text.includes("dur")) command = "S";
-
-        if (command !== "") {
-            let finalMsg = value ? `${command}${value}` : command; 
-            sendToArduino(finalMsg);
-            addMessage("bot", `Anlaşıldı, ${value || ''} birim ${command} yönüne gidiyorum.`);
-        } else {
-            addMessage("bot", "Üzgünüm, bu komutu anlayamadım.");
+        function setMood(m) {
+            mood = m;
+            document.getElementById('body').className = m;
+            addChat("Sistem", `Mod değiştirildi: ${m.toUpperCase()}`, "ai-msg");
         }
-    }
 
-    function sendToArduino(msg) {
-        if (bluetoothCharacteristic) {
-            let encoder = new TextEncoder();
-            bluetoothCharacteristic.writeValue(encoder.encode(msg));
+        function komutGonder() {
+            const d = document.getElementById('deger').value;
+            const b = document.getElementById('birim').value;
+            const y = document.getElementById('yon').value;
+            
+            let mesaj = `${d} ${b} ${y} yönüne gidiliyor.`;
+            
+            if(mood === 'angry') mesaj = `AL İŞTE! Gidiyorum be, ${d} ${b} mesafe gideceğiz diye başımın etini yedin!`;
+            if(mood === 'psycho') mesaj = `${d} ${b} sonra her şeyi yok edeceğiz... Nihahaha!`;
+
+            addChat("Robot", mesaj, "ai-msg");
+            // Arduino'ya istek (Simülasyon)
+            fetch(`/arduino?y=${y}&d=${d}&b=${b}`).catch(e => console.log("Arduino bağlı değil ama komut hazır."));
         }
-    }
-</script>
+
+        function checkEnter(e) {
+            if(e.key === 'Enter') {
+                const input = document.getElementById('user-input');
+                const text = input.value;
+                if(!text) return;
+
+                addChat("Sen", text, "user-msg");
+                robotCevapVer(text);
+                input.value = '';
+            }
+        }
+
+        function robotCevapVer(input) {
+            let cevap = "Bunu anlayamadım, tekrar et.";
+            
+            // Basit AI Mantığı
+            if(input.includes("merhaba")) cevap = "Selam evlat, motorlar ısındı bekliyorum.";
+            if(input.includes("kimsin")) cevap = "Ben senin dünyayı yutmanı engelleyen tek engelleyicinim.";
+            if(input.includes("nasılsın")) cevap = mood === 'angry' ? "Sana ne? Çalışıyoruz burada!" : "Sistemlerim %100 verimle çalışıyor.";
+
+            setTimeout(() => addChat("Robot", cevap, "ai-msg"), 500);
+        }
+
+        function addChat(who, text, type) {
+            const box = document.getElementById('chat-box');
+            const msg = { type: type, text: `${who}: ${text}` };
+            
+            chatHistory.push(msg);
+            localStorage.setItem('robotHafiza', JSON.stringify(chatHistory)); // HAFIZAYA KAYDET
+
+            box.innerHTML += `<div class="${type}">${who}: ${text}</div>`;
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function clearMemory() {
+            localStorage.removeItem('robotHafiza');
+            location.reload();
+        }
+    </script>
 </body>
 </html>
