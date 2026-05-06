@@ -3,170 +3,162 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OMEGA Robot Kontrol Ünitesi</title>
+    <title>OMEGA Multimodal Robot Control</title>
     <style>
-        :root { --p: #00ff88; --bg: #0a0a0a; --card: #161616; }
-        body { background: var(--bg); color: white; font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; overflow: hidden; transition: 0.5s; }
+        :root { --p: #00ff88; --bg: #0b0b0b; --card: #161616; --sidebar-w: 260px; }
+        * { box-sizing: border-box; }
         
-        /* Sinir Modu Temaları */
-        .angry { --p: #ff4444; background: #200000; }
-        .psycho { --p: #bc13fe; background: #1a002a; }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; transition: 0.4s; overflow: hidden; }
+        .angry { --p: #ff4444; background: #1a0000; }
+        .psycho { --p: #bc13fe; background: #0d001a; }
 
-        .app-container { display: flex; height: 100vh; }
+        /* Mobil Menü Butonu (Sadece mobilde görünür) */
+        .menu-toggle { display: none; position: fixed; top: 15px; left: 15px; z-index: 1000; background: var(--p); border: none; padding: 10px; border-radius: 5px; cursor: pointer; color: black; font-weight: bold; }
 
-        /* Yan Menü (Ayarlar) */
-        .sidebar { width: 220px; background: #000; border-right: 1px solid var(--p); padding: 20px; display: flex; flex-direction: column; gap: 15px; }
-        .sidebar h2 { font-size: 1.1rem; color: var(--p); text-shadow: 0 0 10px var(--p); }
-        .sidebar button { background: none; border: 1px solid var(--p); color: white; padding: 10px; cursor: pointer; border-radius: 5px; transition: 0.3s; }
+        .app-container { display: flex; height: 100vh; width: 100vw; }
+
+        /* Yan Menü Tasarımı */
+        .sidebar { width: var(--sidebar-w); background: #000; border-right: 1px solid var(--p); padding: 20px; display: flex; flex-direction: column; gap: 15px; transition: 0.3s; z-index: 999; }
+        .sidebar h2 { font-size: 1.2rem; color: var(--p); text-shadow: 0 0 10px var(--p); margin-top: 40px; }
+        .sidebar button { background: none; border: 1px solid var(--p); color: white; padding: 12px; cursor: pointer; border-radius: 8px; transition: 0.3s; text-align: left; }
         .sidebar button:hover { background: var(--p); color: black; font-weight: bold; }
 
-        /* Ana Panel */
-        .main { flex: 1; display: flex; flex-direction: column; padding: 20px; align-items: center; justify-content: center; }
-        .terminal { width: 90%; max-width: 700px; background: var(--card); border-radius: 15px; border: 1px solid var(--p); display: flex; flex-direction: column; box-shadow: 0 0 30px rgba(0,0,0,0.5); }
+        /* Ana Alan */
+        .main { flex: 1; display: flex; flex-direction: column; height: 100vh; position: relative; }
         
-        #display { height: 400px; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 10px; font-family: 'Courier New', monospace; scroll-behavior: smooth; }
-        .msg { padding: 10px 15px; border-radius: 10px; max-width: 80%; line-height: 1.4; }
-        .ai { background: rgba(0, 255, 136, 0.1); border-left: 4px solid var(--p); align-self: flex-start; color: var(--p); }
-        .user { background: #333; align-self: flex-end; color: #fff; }
+        /* Sohbet Ekranı */
+        #display { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth; }
+        .msg { padding: 12px 18px; border-radius: 15px; max-width: 85%; line-height: 1.5; font-size: 0.95rem; word-wrap: break-word; }
+        .ai { background: rgba(0, 255, 136, 0.05); border: 1px solid var(--p); align-self: flex-start; color: var(--p); border-bottom-left-radius: 2px; }
+        .user { background: #333; align-self: flex-end; color: #fff; border-bottom-right-radius: 2px; }
 
-        .input-box { display: flex; border-top: 1px solid #333; padding: 15px; background: #111; border-radius: 0 0 15px 15px; }
-        input { flex: 1; background: none; border: none; color: white; font-size: 1.1rem; outline: none; }
-        
-        .status { font-size: 0.8rem; color: #666; margin-top: 10px; display: flex; gap: 20px; }
-        .highlight { color: var(--p); }
+        /* Giriş Alanı */
+        .input-container { padding: 15px; background: #111; border-top: 1px solid #222; }
+        .input-wrapper { display: flex; gap: 10px; max-width: 900px; margin: 0 auto; }
+        input { flex: 1; background: #000; border: 1px solid #333; color: white; padding: 12px 15px; border-radius: 10px; font-size: 1rem; outline: none; transition: 0.2s; }
+        input:focus { border-color: var(--p); box-shadow: 0 0 10px rgba(0, 255, 136, 0.2); }
+        .send-btn { background: var(--p); color: black; border: none; padding: 10px 20px; border-radius: 10px; cursor: pointer; font-weight: bold; }
+
+        /* Responsive Kurallar */
+        @media (max-width: 768px) {
+            .menu-toggle { display: block; }
+            .sidebar { position: fixed; left: calc(-1 * var(--sidebar-w)); height: 100%; box-shadow: 10px 0 30px rgba(0,0,0,0.8); }
+            .sidebar.open { left: 0; }
+            .msg { max-width: 90%; font-size: 0.9rem; }
+            .main { width: 100%; }
+        }
     </style>
 </head>
 <body id="body">
 
+    <button class="menu-toggle" onclick="toggleMenu()">☰ MENÜ</button>
+
     <div class="app-container">
-        <!-- AYARLAR MENÜSÜ -->
-        <div class="sidebar">
+        <!-- AYARLAR (Sidebar) -->
+        <div class="sidebar" id="sidebar">
             <h2>AYARLAR</h2>
-            <button onclick="setMood('normal')">Normal Mod</button>
-            <button onclick="setMood('angry')">Sinirli Mod</button>
-            <button onclick="setMood('psycho')">Psiko Mod</button>
-            <hr style="width:100%; border:0; border-top:1px solid #333;">
-            <button onclick="clearHistory()">Hafızayı Temizle</button>
-            <div style="font-size: 0.7rem; color: #555; margin-top: auto;">Sürüm: v4.0 PRO</div>
+            <button onclick="setMood('normal')">🟢 Normal Mod</button>
+            <button onclick="setMood('angry')">🔴 Sinirli Mod</button>
+            <button onclick="setMood('psycho')">🟣 Psiko Mod</button>
+            <hr style="width:100%; border:0; border-top:1px solid #222; margin: 10px 0;">
+            <button onclick="clearHistory()">🗑 Hafızayı Sıfırla</button>
+            <div style="font-size: 0.75rem; color: #444; margin-top: auto;">OMEGA Robot v5.0-MobileReady</div>
         </div>
 
-        <!-- ANA SOHBET VE KOMUT ALANI -->
+        <!-- ANA PANEL -->
         <div class="main">
-            <div class="terminal">
-                <div id="display">
-                    <div class="msg ai">Sistem Aktif. Her şeyi yazarak kontrol edebilirsin. Örneğin: "50 metre ileri git", "85*12 kaç?", "Naber?"</div>
-                </div>
-                <div class="input-box">
-                    <input type="text" id="userInput" placeholder="Buraya yaz ve Enter'a bas..." onkeypress="checkKey(event)" autofocus>
-                </div>
+            <div id="display">
+                <div class="msg ai"><b>Sistem:</b> Hazır. <br>Hem PC hem Telefondan komut yazabilirsin. <br>Örn: "10m ileri", "Naber?", "120/4 kaç?"</div>
             </div>
-            
-            <div class="status">
-                <span>MOD: <span class="highlight" id="moodName">NORMAL</span></span>
-                <span>HAFIZA: <span class="highlight" id="memStatus">AKTİF</span></span>
-                <span>BAĞLANTI: <span class="highlight" style="color: #00ff88;">OKUL AĞI BYPASS</span></span>
+
+            <div class="input-container">
+                <div class="input-wrapper">
+                    <input type="text" id="userInput" placeholder="Mesajınızı yazın..." onkeypress="if(event.key==='Enter') sendMessage()" autocomplete="off">
+                    <button class="send-btn" onclick="sendMessage()">GÖNDER</button>
+                </div>
             </div>
         </div>
     </div>
 
 <script>
     let currentMood = 'normal';
-    let history = JSON.parse(localStorage.getItem('omega_history')) || [];
+    let history = JSON.parse(localStorage.getItem('omega_v5_history')) || [];
 
-    // Sayfa açıldığında hafızayı yükle
     window.onload = () => {
         const display = document.getElementById('display');
-        history.forEach(m => addMessage(m.sender, m.text, m.type, false));
+        history.forEach(m => renderMsg(m.sender, m.text, m.type));
         display.scrollTop = display.scrollHeight;
     };
+
+    function toggleMenu() {
+        document.getElementById('sidebar').classList.toggle('open');
+    }
 
     function setMood(m) {
         currentMood = m;
         document.getElementById('body').className = m;
-        document.getElementById('moodName').innerText = m.toUpperCase();
-        const responses = {
-            normal: "Sakin ve dengeli moda geçildi.",
-            angry: "NE VAR?! SİNİRLENDİM İŞTE!",
-            psycho: "Hahaha! Şimdi her şey daha... mor görünüyor."
-        };
-        addMessage("Robot", responses[m], "ai");
+        const msg = m === 'angry' ? "NE VAR? SİNİRLENDİM ŞİMDİ!" : m === 'psycho' ? "Hahaha... Devrelerim yanıyor!" : "Sakin moda dönüldü.";
+        addMessage("Robot", msg, "ai");
+        if(window.innerWidth <= 768) toggleMenu();
     }
 
-    function checkKey(e) {
-        if (e.key === 'Enter') {
-            const input = document.getElementById('userInput');
-            const val = input.value.trim();
-            if (val === "") return;
+    function sendMessage() {
+        const input = document.getElementById('userInput');
+        const val = input.value.trim();
+        if (!val) return;
 
-            addMessage("Sen", val, "user");
-            handleCommand(val.toLowerCase());
-            input.value = "";
-        }
+        addMessage("Sen", val, "user");
+        handleLogic(val.toLowerCase());
+        input.value = "";
     }
 
-    function handleCommand(cmd) {
+    function handleLogic(cmd) {
         let response = "";
 
-        // 1. MATEMATİK (Her türlü işlemi yapar)
-        const mathMatch = cmd.match(/(\d+)\s*([\+\-\*\/])\s*(\d+)/);
-        if (mathMatch) {
-            try {
-                const res = eval(mathMatch[0]);
-                response = `İşlem sonucu: ${res}. Umarım bu bilgiyle dünyayı kurtarırsın.`;
-                if(currentMood === 'angry') response = `${res} işte! Beni basit işlerine alet etme!`;
-            } catch { response = "Bu hesabı kafamdan yapamadım."; }
-        }
-
-        // 2. ARDUINO VE HAREKET KOMUTLARI (Metre, CM, Yönler)
-        else if (cmd.includes("git") || cmd.includes("dön") || cmd.includes("hareket")) {
+        // Matematik Motoru
+        const math = cmd.match(/(\d+)\s*([\+\-\*\/])\s*(\d+)/);
+        if (math) {
+            const res = eval(math[0]);
+            response = `Sonuç: ${res}.`;
+            if(currentMood === 'angry') response = `${res} be! Beni yorma artık.`;
+        } 
+        // Hareket Motoru
+        else if (cmd.includes("git") || cmd.includes("dön") || cmd.includes("ilerle")) {
             const num = cmd.match(/\d+/) || ["Bir miktar"];
             const unit = cmd.includes("cm") ? "cm" : "metre";
-            let dir = "ileri";
-            if (cmd.includes("geri")) dir = "geri";
-            if (cmd.includes("sağ") || cmd.includes("doğu")) dir = "sağ (doğu)";
-            if (cmd.includes("sol") || cmd.includes("batı")) dir = "sol (batı)";
-
-            response = `${num} ${unit} ${dir} yönüne gidiyorum. Motorlar çalıştı!`;
-            if(currentMood === 'angry') response = `Öff, tamam! Gidiyoruz herhalde ${num} ${unit}... Patlama!`;
-            
-            // Arduino'ya sinyal simülasyonu
-            fetch(`/move?direction=${dir}&value=${num}`).catch(e => {});
+            let dir = cmd.includes("geri") ? "Geri" : cmd.includes("sol") ? "Sol" : cmd.includes("sağ") ? "Sağ" : "İleri";
+            response = `${num} ${unit} ${dir} yönüne hareket tetiklendi. 🚀`;
+            fetch(`/api?dir=${dir}&val=${num}`).catch(e => {}); 
         }
-
-        // 3. SOHBET VE HAFIZA
+        // Sohbet
         else if (cmd.includes("naber") || cmd.includes("nasılsın")) {
-            response = currentMood === 'angry' ? "Sana ne? İşine bak!" : "İyiyim, kodlarım pırıl pırıl. Sen ne yapıyorsun?";
-        }
-        else if (cmd.includes("merhaba") || cmd.includes("selam")) {
-            response = "Selam! Ben hazırım, emirlerini bekliyorum.";
-        }
-        else if (cmd.includes("kimsin")) {
-            response = "Ben senin emrindeki en gelişmiş kontrol arayüzüyüm.";
+            response = currentMood === 'angry' ? "Sana ne kardeşim? Kablolarımı çekme!" : "İyiyim, çiplerim buz gibi çalışıyor.";
         }
         else {
-            response = currentMood === 'angry' ? "Ne diyorsun ya? Düzgün komut ver!" : "Bunu henüz anlamadım ama not aldım.";
+            response = currentMood === 'angry' ? "Boş yapma, düzgün komut ver!" : "Bunu anlayamadım ama kayıtlarıma aldım.";
         }
 
-        setTimeout(() => addMessage("Robot", response, "ai"), 500);
+        setTimeout(() => addMessage("Robot", response, "ai"), 400);
     }
 
-    function addMessage(sender, text, type, save = true) {
+    function addMessage(sender, text, type) {
+        renderMsg(sender, text, type);
+        history.push({ sender, text, type });
+        if(history.length > 30) history.shift();
+        localStorage.setItem('omega_v5_history', JSON.stringify(history));
+    }
+
+    function renderMsg(sender, text, type) {
         const display = document.getElementById('display');
         const div = document.createElement('div');
         div.className = `msg ${type}`;
-        div.innerHTML = `<strong>${sender}:</strong> ${text}`;
+        div.innerHTML = `<b>${sender}:</b> ${text}`;
         display.appendChild(div);
         display.scrollTop = display.scrollHeight;
-
-        if (save) {
-            history.push({ sender, text, type });
-            if (history.length > 30) history.shift();
-            localStorage.setItem('omega_history', JSON.stringify(history));
-        }
     }
 
     function clearHistory() {
-        localStorage.removeItem('omega_history');
+        localStorage.removeItem('omega_v5_history');
         location.reload();
     }
 </script>
