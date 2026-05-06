@@ -3,148 +3,173 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gelişmiş Robot Kontrol & Yapay Zeka</title>
+    <title>OMEGA Robot Kontrol Ünitesi</title>
     <style>
-        :root { --bg: #121212; --accent: #00ff88; --card: #1e1e1e; }
-        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: white; transition: 0.5s; margin: 0; display: flex; }
+        :root { --p: #00ff88; --bg: #0a0a0a; --card: #161616; }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; overflow: hidden; transition: 0.5s; }
         
-        /* Yan Menü (Sidebar) */
-        .sidebar { width: 250px; background: #000; height: 100vh; padding: 20px; display: flex; flex-direction: column; border-right: 2px solid var(--accent); }
-        .sidebar h2 { color: var(--accent); font-size: 1.2rem; }
-        .sidebar button { background: none; border: 1px solid var(--accent); color: white; padding: 10px; margin: 5px 0; cursor: pointer; border-radius: 5px; }
-        .sidebar button:hover { background: var(--accent); color: black; }
+        /* Sinir Modu Temaları */
+        .angry { --p: #ff4444; background: #200000; }
+        .psycho { --p: #bc13fe; background: #1a002a; }
 
-        /* Ana İçerik */
-        .main-content { flex: 1; padding: 40px; display: flex; flex-direction: column; align-items: center; }
-        .card { background: var(--card); padding: 25px; border-radius: 15px; width: 100%; max-width: 600px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .app-container { display: flex; height: 100vh; }
 
-        /* Komut Sistemi */
-        .cmd-group { display: flex; gap: 10px; margin-bottom: 20px; }
-        input, select { padding: 12px; border-radius: 8px; border: none; font-size: 1rem; }
-        .input-val { width: 80px; }
-        .btn-send { background: var(--accent); font-weight: bold; cursor: pointer; padding: 12px 25px; border-radius: 8px; border: none; }
+        /* Yan Menü (Ayarlar) */
+        .sidebar { width: 220px; background: #000; border-right: 1px solid var(--p); padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+        .sidebar h2 { font-size: 1.1rem; color: var(--p); text-shadow: 0 0 10px var(--p); }
+        .sidebar button { background: none; border: 1px solid var(--p); color: white; padding: 10px; cursor: pointer; border-radius: 5px; transition: 0.3s; }
+        .sidebar button:hover { background: var(--p); color: black; font-weight: bold; }
 
-        /* Sohbet Alanı */
-        #chat-box { height: 150px; overflow-y: auto; background: #000; padding: 15px; border-radius: 10px; margin-top: 20px; border: 1px solid #333; font-family: monospace; }
-        .ai-msg { color: var(--accent); margin-bottom: 5px; }
-        .user-msg { color: #5dade2; margin-bottom: 5px; }
+        /* Ana Panel */
+        .main { flex: 1; display: flex; flex-direction: column; padding: 20px; align-items: center; justify-content: center; }
+        .terminal { width: 90%; max-width: 700px; background: var(--card); border-radius: 15px; border: 1px solid var(--p); display: flex; flex-direction: column; box-shadow: 0 0 30px rgba(0,0,0,0.5); }
+        
+        #display { height: 400px; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 10px; font-family: 'Courier New', monospace; scroll-behavior: smooth; }
+        .msg { padding: 10px 15px; border-radius: 10px; max-width: 80%; line-height: 1.4; }
+        .ai { background: rgba(0, 255, 136, 0.1); border-left: 4px solid var(--p); align-self: flex-start; color: var(--p); }
+        .user { background: #333; align-self: flex-end; color: #fff; }
 
-        /* Sinir Modları */
-        .angry { background: #660000 !important; --accent: #ff0000 !important; }
-        .zen { background: #002b36 !important; --accent: #2aa198 !important; }
-        .psycho { background: #2b0040 !important; --accent: #d33682 !important; }
+        .input-box { display: flex; border-top: 1px solid #333; padding: 15px; background: #111; border-radius: 0 0 15px 15px; }
+        input { flex: 1; background: none; border: none; color: white; font-size: 1.1rem; outline: none; }
+        
+        .status { font-size: 0.8rem; color: #666; margin-top: 10px; display: flex; gap: 20px; }
+        .highlight { color: var(--p); }
     </style>
 </head>
 <body id="body">
 
-    <div class="sidebar">
-        <h2>AYARLAR</h2>
-        <p>Kişilik Seçimi:</p>
-        <button onclick="setMood('normal')">Normal Mod</button>
-        <button onclick="setMood('zen')">Sakin (Zen) Mod</button>
-        <button onclick="setMood('angry')">SİNİRLİ MOD</button>
-        <button onclick="setMood('psycho')">PSİKO MOD</button>
-        <hr style="width:100%; border: 0.5px solid #333;">
-        <button onclick="clearMemory()">Hafızayı Sil</button>
-    </div>
+    <div class="app-container">
+        <!-- AYARLAR MENÜSÜ -->
+        <div class="sidebar">
+            <h2>AYARLAR</h2>
+            <button onclick="setMood('normal')">Normal Mod</button>
+            <button onclick="setMood('angry')">Sinirli Mod</button>
+            <button onclick="setMood('psycho')">Psiko Mod</button>
+            <hr style="width:100%; border:0; border-top:1px solid #333;">
+            <button onclick="clearHistory()">Hafızayı Temizle</button>
+            <div style="font-size: 0.7rem; color: #555; margin-top: auto;">Sürüm: v4.0 PRO</div>
+        </div>
 
-    <div class="main-content">
-        <div class="card">
-            <h2 id="title">Robot Kontrol Ünitesi</h2>
-            
-            <div class="cmd-group">
-                <input type="number" id="deger" value="20" class="input-val">
-                <select id="birim">
-                    <option value="metre">Metre</option>
-                    <option value="cm">CM</option>
-                    <option value="derece">Derece</option>
-                </select>
-                <select id="yon">
-                    <option value="ileri">İleri (Kuzey)</option>
-                    <option value="geri">Geri (Güney)</option>
-                    <option value="sag">Sağ (Doğu)</option>
-                    <option value="sol">Sol (Batı)</option>
-                </select>
-                <button class="btn-send" onclick="komutGonder()">GÖNDER</button>
+        <!-- ANA SOHBET VE KOMUT ALANI -->
+        <div class="main">
+            <div class="terminal">
+                <div id="display">
+                    <div class="msg ai">Sistem Aktif. Her şeyi yazarak kontrol edebilirsin. Örneğin: "50 metre ileri git", "85*12 kaç?", "Naber?"</div>
+                </div>
+                <div class="input-box">
+                    <input type="text" id="userInput" placeholder="Buraya yaz ve Enter'a bas..." onkeypress="checkKey(event)" autofocus>
+                </div>
             </div>
-
-            <div id="chat-box"></div>
-            <input type="text" id="user-input" placeholder="Robotla konuş..." style="width: calc(100% - 24px); margin-top:10px;" onkeypress="checkEnter(event)">
+            
+            <div class="status">
+                <span>MOD: <span class="highlight" id="moodName">NORMAL</span></span>
+                <span>HAFIZA: <span class="highlight" id="memStatus">AKTİF</span></span>
+                <span>BAĞLANTI: <span class="highlight" style="color: #00ff88;">OKUL AĞI BYPASS</span></span>
+            </div>
         </div>
     </div>
 
-    <script>
-        let mood = 'normal';
-        let chatHistory = JSON.parse(localStorage.getItem('robotHafiza')) || [];
+<script>
+    let currentMood = 'normal';
+    let history = JSON.parse(localStorage.getItem('omega_history')) || [];
 
-        // Başlangıçta eski sohbeti yükle
-        window.onload = () => {
-            const box = document.getElementById('chat-box');
-            chatHistory.forEach(msg => {
-                box.innerHTML += `<div class="${msg.type}">${msg.text}</div>`;
-            });
-            box.scrollTop = box.scrollHeight;
+    // Sayfa açıldığında hafızayı yükle
+    window.onload = () => {
+        const display = document.getElementById('display');
+        history.forEach(m => addMessage(m.sender, m.text, m.type, false));
+        display.scrollTop = display.scrollHeight;
+    };
+
+    function setMood(m) {
+        currentMood = m;
+        document.getElementById('body').className = m;
+        document.getElementById('moodName').innerText = m.toUpperCase();
+        const responses = {
+            normal: "Sakin ve dengeli moda geçildi.",
+            angry: "NE VAR?! SİNİRLENDİM İŞTE!",
+            psycho: "Hahaha! Şimdi her şey daha... mor görünüyor."
         };
+        addMessage("Robot", responses[m], "ai");
+    }
 
-        function setMood(m) {
-            mood = m;
-            document.getElementById('body').className = m;
-            addChat("Sistem", `Mod değiştirildi: ${m.toUpperCase()}`, "ai-msg");
+    function checkKey(e) {
+        if (e.key === 'Enter') {
+            const input = document.getElementById('userInput');
+            const val = input.value.trim();
+            if (val === "") return;
+
+            addMessage("Sen", val, "user");
+            handleCommand(val.toLowerCase());
+            input.value = "";
+        }
+    }
+
+    function handleCommand(cmd) {
+        let response = "";
+
+        // 1. MATEMATİK (Her türlü işlemi yapar)
+        const mathMatch = cmd.match(/(\d+)\s*([\+\-\*\/])\s*(\d+)/);
+        if (mathMatch) {
+            try {
+                const res = eval(mathMatch[0]);
+                response = `İşlem sonucu: ${res}. Umarım bu bilgiyle dünyayı kurtarırsın.`;
+                if(currentMood === 'angry') response = `${res} işte! Beni basit işlerine alet etme!`;
+            } catch { response = "Bu hesabı kafamdan yapamadım."; }
         }
 
-        function komutGonder() {
-            const d = document.getElementById('deger').value;
-            const b = document.getElementById('birim').value;
-            const y = document.getElementById('yon').value;
+        // 2. ARDUINO VE HAREKET KOMUTLARI (Metre, CM, Yönler)
+        else if (cmd.includes("git") || cmd.includes("dön") || cmd.includes("hareket")) {
+            const num = cmd.match(/\d+/) || ["Bir miktar"];
+            const unit = cmd.includes("cm") ? "cm" : "metre";
+            let dir = "ileri";
+            if (cmd.includes("geri")) dir = "geri";
+            if (cmd.includes("sağ") || cmd.includes("doğu")) dir = "sağ (doğu)";
+            if (cmd.includes("sol") || cmd.includes("batı")) dir = "sol (batı)";
+
+            response = `${num} ${unit} ${dir} yönüne gidiyorum. Motorlar çalıştı!`;
+            if(currentMood === 'angry') response = `Öff, tamam! Gidiyoruz herhalde ${num} ${unit}... Patlama!`;
             
-            let mesaj = `${d} ${b} ${y} yönüne gidiliyor.`;
-            
-            if(mood === 'angry') mesaj = `AL İŞTE! Gidiyorum be, ${d} ${b} mesafe gideceğiz diye başımın etini yedin!`;
-            if(mood === 'psycho') mesaj = `${d} ${b} sonra her şeyi yok edeceğiz... Nihahaha!`;
-
-            addChat("Robot", mesaj, "ai-msg");
-            // Arduino'ya istek (Simülasyon)
-            fetch(`/arduino?y=${y}&d=${d}&b=${b}`).catch(e => console.log("Arduino bağlı değil ama komut hazır."));
+            // Arduino'ya sinyal simülasyonu
+            fetch(`/move?direction=${dir}&value=${num}`).catch(e => {});
         }
 
-        function checkEnter(e) {
-            if(e.key === 'Enter') {
-                const input = document.getElementById('user-input');
-                const text = input.value;
-                if(!text) return;
-
-                addChat("Sen", text, "user-msg");
-                robotCevapVer(text);
-                input.value = '';
-            }
+        // 3. SOHBET VE HAFIZA
+        else if (cmd.includes("naber") || cmd.includes("nasılsın")) {
+            response = currentMood === 'angry' ? "Sana ne? İşine bak!" : "İyiyim, kodlarım pırıl pırıl. Sen ne yapıyorsun?";
+        }
+        else if (cmd.includes("merhaba") || cmd.includes("selam")) {
+            response = "Selam! Ben hazırım, emirlerini bekliyorum.";
+        }
+        else if (cmd.includes("kimsin")) {
+            response = "Ben senin emrindeki en gelişmiş kontrol arayüzüyüm.";
+        }
+        else {
+            response = currentMood === 'angry' ? "Ne diyorsun ya? Düzgün komut ver!" : "Bunu henüz anlamadım ama not aldım.";
         }
 
-        function robotCevapVer(input) {
-            let cevap = "Bunu anlayamadım, tekrar et.";
-            
-            // Basit AI Mantığı
-            if(input.includes("merhaba")) cevap = "Selam evlat, motorlar ısındı bekliyorum.";
-            if(input.includes("kimsin")) cevap = "Ben senin dünyayı yutmanı engelleyen tek engelleyicinim.";
-            if(input.includes("nasılsın")) cevap = mood === 'angry' ? "Sana ne? Çalışıyoruz burada!" : "Sistemlerim %100 verimle çalışıyor.";
+        setTimeout(() => addMessage("Robot", response, "ai"), 500);
+    }
 
-            setTimeout(() => addChat("Robot", cevap, "ai-msg"), 500);
+    function addMessage(sender, text, type, save = true) {
+        const display = document.getElementById('display');
+        const div = document.createElement('div');
+        div.className = `msg ${type}`;
+        div.innerHTML = `<strong>${sender}:</strong> ${text}`;
+        display.appendChild(div);
+        display.scrollTop = display.scrollHeight;
+
+        if (save) {
+            history.push({ sender, text, type });
+            if (history.length > 30) history.shift();
+            localStorage.setItem('omega_history', JSON.stringify(history));
         }
+    }
 
-        function addChat(who, text, type) {
-            const box = document.getElementById('chat-box');
-            const msg = { type: type, text: `${who}: ${text}` };
-            
-            chatHistory.push(msg);
-            localStorage.setItem('robotHafiza', JSON.stringify(chatHistory)); // HAFIZAYA KAYDET
+    function clearHistory() {
+        localStorage.removeItem('omega_history');
+        location.reload();
+    }
+</script>
 
-            box.innerHTML += `<div class="${type}">${who}: ${text}</div>`;
-            box.scrollTop = box.scrollHeight;
-        }
-
-        function clearMemory() {
-            localStorage.removeItem('robotHafiza');
-            location.reload();
-        }
-    </script>
 </body>
 </html>
